@@ -33,13 +33,12 @@ import {
   saveAnalyticsRecord,
   watchOwnAnalyticsRecords,
 } from '../services/analyticsService.js';
-import { bearingDeg, cardinal, haversineKm, pathLengthKm, pointAtDistance } from '../utils/geo.js';
+import { bearingDeg, cardinal, haversineKm, pathLengthKm } from '../utils/geo.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AppShell, { AnimatedPopup, InfoRow, ProfileScreen, Section } from './AppShell.jsx';
 import PlateManager from './PlateManager.jsx';
 import DriverPokes from './DriverPokes.jsx';
 import PulseDot from './PulseDot.jsx';
-import EmergencyRadio from './EmergencyRadio.jsx';
 import WeatherTab from './WeatherTab.jsx';
 import VehicleMarker from './VehicleMarker.jsx';
 import { ExpandableListCard, SearchSortBar, ConfirmToast } from './KebabMenu.jsx';
@@ -118,8 +117,8 @@ function DriverAnalytics({ trips }) {
 
   const BarChart = ({ data, label, valueKey, max, suffix = '', color = '#2563eb' }) => (
     <div>
-      <p className="mb-2 text-[9px] font-bold uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>{label}</p>
-      <div className="flex h-24 items-end gap-2 rounded-xl border px-2 pt-2" style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)' }}>
+      <p className="mb-2 text-[9px] font-bold uppercase tracking-wide text-white/90">{label}</p>
+      <div className="lo-frosted-panel flex h-24 items-end gap-2 rounded-xl px-2 pt-2">
         {data.map((item, index) => (
           <div key={`${item.label || index}-${index}`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="text-[8px] font-bold" style={{ color: 'var(--lo-text)' }}>{item[valueKey]}{suffix}</span>
@@ -144,7 +143,7 @@ function DriverAnalytics({ trips }) {
           { label: 'Average duration', value: fmtDuration(Math.round(avgDuration)) },
           { label: 'Average speed', value: `${avgSpeed.toFixed(1)} km/h` },
         ].map((metric) => (
-          <div key={metric.label} className="rounded-xl border px-2 py-2 text-center" style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)' }}>
+          <div key={metric.label} className="lo-frosted-panel rounded-xl px-2 py-2 text-center">
             <p className="text-sm font-bold" style={{ color: 'var(--lo-text)' }}>{metric.value}</p>
             <p className="text-[8px] uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>{metric.label}</p>
           </div>
@@ -155,8 +154,8 @@ function DriverAnalytics({ trips }) {
       <BarChart data={speedData} label="Recent average speed (km/h)" valueKey="speed" max={speedMax} suffix="" color="#10b981" />
       <BarChart data={routeData} label="Most ridden routes" valueKey="count" max={routeMax} color="#8b5cf6" />
       <div>
-        <p className="mb-2 text-[9px] font-bold uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>Duration distribution</p>
-        <div className="flex gap-1 rounded-xl border p-2" style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)' }}>
+        <p className="mb-2 text-[9px] font-bold uppercase tracking-wide text-white/90">Duration distribution</p>
+        <div className="lo-frosted-panel flex gap-1 rounded-xl p-2">
           {[...Array(10)].map((_, index) => {
             const bandStart = durationMax / 10 * index;
             const bandEnd = durationMax / 10 * (index + 1);
@@ -170,19 +169,118 @@ function DriverAnalytics({ trips }) {
           })}
         </div>
       </div>
-      {routes[0] && <p className="rounded-xl px-3 py-2 text-[10px] leading-relaxed" style={{ background: 'rgba(37,99,235,0.08)', color: 'var(--lo-text)' }}>
+      {routes[0] && <p className="lo-frosted-panel rounded-xl px-3 py-2 text-[10px] leading-relaxed" style={{ color: 'var(--lo-text)' }}>
         <TrendingUp size={12} className="mr-1 inline" /> Your busiest route is <strong>{routes[0][0]}</strong>, with {routes[0][1]} recorded {routes[0][1] === 1 ? 'trip' : 'trips'}.
       </p>}
     </div>
   );
 }
 
-export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer, onCloseDrawer, collapsed, onToggleCollapse, radioLogs = [], playingRadioId = '', utilityProfile }) {
+function RouteDropdown({ routes, value, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const optionRefs = useRef([]);
+  const selectedRoute = routes.find((route) => route.id === value);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  const focusOption = (index) => {
+    window.requestAnimationFrame(() => optionRefs.current[index]?.focus());
+  };
+
+  return (
+    <div ref={containerRef} className="w-full min-w-0">
+      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>Route</span>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Select route"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls="driver-route-options"
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setOpen(true);
+            focusOption(0);
+          }
+        }}
+        className="lo-route-dropdown-trigger lo-frosted-panel flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {routes.length === 0 ? 'Loading routes…' : selectedRoute?.name ?? 'Select a route'}
+        </span>
+        <ChevronDown size={14} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id="driver-route-options"
+          role="listbox"
+          aria-label="Available routes"
+          className="lo-frosted-panel mt-1 max-h-[35vh] w-full max-w-full space-y-1 overflow-y-auto rounded-xl p-1"
+        >
+          {routes.map((route, index) => (
+            <button
+              key={route.id}
+              ref={(element) => { optionRefs.current[index] = element; }}
+              type="button"
+              role="option"
+              aria-selected={value === route.id}
+              onClick={() => {
+                onChange(route.id);
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  const direction = event.key === 'ArrowDown' ? 1 : -1;
+                  focusOption((index + direction + routes.length) % routes.length);
+                }
+              }}
+              className={`flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-3 text-left text-xs font-semibold ${
+                value === route.id ? 'bg-blue-100/80 text-blue-900' : 'text-slate-800 hover:bg-white/60'
+              }`}
+            >
+              <span className="min-w-0 flex-1 truncate">{route.name}</span>
+              {value === route.id && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer, onCloseDrawer, collapsed, onToggleCollapse, utilityProfile }) {
   const { profile, plates, activePlate, setPlates, setActivePlate, updateDetails } = useAuth();
 
   const [routeId, setRouteId] = useState('');
   const [isLive, setIsLive] = useState(false);
-  const [simEnabled, setSimEnabled] = useState(false);
   const [telemetry, setTelemetry] = useState({ lat: null, lng: null, speed: 0, heading: 0 });
   const [accuracy, setAccuracy] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('idle');
@@ -247,9 +345,7 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
   const watchIdRef = useRef(null);
   const tickRef = useRef(null);
   const latestFixRef = useRef(null);
-  const simRef = useRef({ travelledKm: 0 });
   const metaRef = useRef(null);
-  const simFlagRef = useRef(false);
   const isLiveRef = useRef(false);
   const fullRef = useRef(false);
   const routesRef = useRef(routes);
@@ -272,7 +368,7 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
 
     const run = runStatsRef.current;
     if (run && fix.lat != null && fix.lng != null) {
-      if (run.lastFix && !simFlagRef.current) {
+      if (run.lastFix) {
         const distanceKm = haversineKm(run.lastFix.lat, run.lastFix.lng, fix.lat, fix.lng);
         const elapsedHours = Math.max(0, (fix.timestamp - run.lastFix.timestamp) / 3_600_000);
         if (distanceKm < 2 && elapsedHours < 0.01) run.distanceKm += distanceKm;
@@ -337,7 +433,7 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
         setGpsStatus('locked');
         setError('');
       },
-      (err) => { setGpsStatus('denied'); setError(`${err.message}. Use GPS simulator instead.`); },
+      (err) => { setGpsStatus('denied'); setError(`${err.message}. Check location permission and try again.`); },
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
     );
   }, [pushFix]);
@@ -354,33 +450,9 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
   }, []);
 
   const runTick = useCallback(() => {
-    if (simFlagRef.current) {
-      const route = routesRef.current.find((r) => r.id === routeIdRef.current);
-      if (!route || route.stops.length < 2) return;
-      const points = route.stops.map((s) => [s.lat, s.lng]);
-      const state = simRef.current;
-      const speedKmh = 22 + 9 * Math.abs(Math.sin(state.travelledKm * 2.2)) + Math.random() * 4;
-      const routeLengthKm = pathLengthKm(points);
-      if (routeLengthKm <= 0) return;
-      const incrementKm = speedKmh * (TICK_MS / 3_600_000);
-      const previousTravelledKm = state.travelledKm;
-      const nextTravelledKm = previousTravelledKm + incrementKm;
-      state.travelledKm = nextTravelledKm % routeLengthKm;
-      if (runStatsRef.current) {
-        runStatsRef.current.distanceKm += nextTravelledKm >= routeLengthKm
-          ? routeLengthKm - previousTravelledKm + (nextTravelledKm % routeLengthKm)
-          : incrementKm;
-      }
-      const point = pointAtDistance(points, state.travelledKm);
-      if (!point) return;
-      const fix = { lat: point.lat, lng: point.lng, speed: Math.max(0, speedKmh + (Math.random() - 0.5) * 4), heading: point.bearing, timestamp: Date.now() };
-      pushFix(fix);
-      emitFix(fix);
-    } else {
-      const fix = latestFixRef.current;
-      if (fix) emitFix(fix);
-    }
-  }, [emitFix, pushFix]);
+    const fix = latestFixRef.current;
+    if (fix) emitFix(fix);
+  }, [emitFix]);
 
   const saveTrip = useCallback((tripData) => {
     const trip = profile?.uid
@@ -419,7 +491,7 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
     setStartedAt(Date.now());
     setElapsed(0);
     setSentCount(0);
-    if (!simFlagRef.current) startGeoWatch();
+    startGeoWatch();
     runTick();
     tickRef.current = setInterval(runTick, TICK_MS);
     setToast('Trip started');
@@ -492,16 +564,6 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
 
   completeTripRef.current = finalizeTrip;
   const endTrip = () => finalizeTrip('manual');
-
-  const toggleSim = () => {
-    const next = !simFlagRef.current;
-    simFlagRef.current = next;
-    setSimEnabled(next);
-    setError('');
-    if (next) { stopGeoWatch(); simRef.current = { travelledKm: 0 }; }
-    else if (isLiveRef.current) startGeoWatch();
-    setToast(next ? 'GPS simulator ON' : 'GPS simulator OFF');
-  };
 
   useEffect(() => {
     if (!isLive) return undefined;
@@ -658,33 +720,17 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
       {/* Tab 2: Start Ride */}
       <Section id="driver-start-ride" icon={Play} title="Start Ride" tint="primary">
         {!connected && <p className="rounded-xl border px-2.5 py-2 text-[10px]" style={{ borderColor: 'var(--lo-panel-border)', background: 'var(--lo-bg)', color: 'var(--lo-text)' }}>Backend not connected.</p>}
-        <label className="block">
-          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>Route</span>
-          <span className="relative block">
-            <select value={routeId} onChange={(e) => setRouteId(e.target.value)} disabled={isLive || routes.length === 0}
-              className="w-full appearance-none rounded-xl border px-3 py-2 pr-8 text-xs focus:border-blue-600 focus:outline-none focus:ring-2 disabled:opacity-50"
-              style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)', color: 'var(--lo-text)' }}>
-              {routes.length === 0 && <option value="">Loading routes…</option>}
-              {routes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-            <ChevronDown size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--lo-text-secondary)' }} />
-          </span>
-        </label>
+        <RouteDropdown routes={routes} value={routeId} onChange={setRouteId} disabled={isLive || routes.length === 0} />
         <button type="button" onClick={isLive ? endTrip : beginTrip}
           className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold shadow-lg   ${isLive ? 'bg-red-500 text-slate-900' : 'bg-emerald-500 text-slate-900'}`}>
           {isLive ? <><Square size={14} /> End Trip</> : <><Play size={14} /> Start Trip</>}
-        </button>
-        <button type="button" onClick={toggleSim}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-[11px] font-semibold "
-          style={{ borderColor: simEnabled ? 'var(--lo-primary)' : 'var(--lo-card-border)', background: simEnabled ? 'rgba(37,99,235,0.1)' : 'var(--lo-card)', color: 'var(--lo-text)' }}>
-          <Satellite size={13} /> {simEnabled ? 'GPS Sim ON' : 'GPS Simulator'}
         </button>
         {error && (
           <p className="flex items-start gap-1.5 rounded-xl border px-2.5 py-2 text-[10px]" style={{ borderColor: 'rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.08)', color: 'var(--lo-text)' }}>
             <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {error}
           </p>
         )}
-        <div className="space-y-1.5 rounded-xl border px-2.5 py-2" style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)' }}>
+        <div className="lo-frosted-panel space-y-1.5 rounded-xl px-2.5 py-2">
           <InfoRow label="Latitude" value={fmtCoord(telemetry.lat)} mono />
           <InfoRow label="Longitude" value={fmtCoord(telemetry.lng)} mono />
           <InfoRow label="Speed" value={`${telemetry.speed.toFixed(1)} km/h`} mono />
@@ -692,7 +738,7 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
         </div>
         <div className="grid grid-cols-3 gap-2">
           {[{ icon: Send, val: sentCount, lbl: 'sent' }, { icon: Clock, val: fmtDuration(elapsed), lbl: 'trip' }, { icon: gpsBadge.icon, val: gpsBadge.text, lbl: 'gps', cls: gpsBadge.cls, spin: gpsBadge.spin }].map((g, i) => (
-            <div key={i} className="rounded-xl border p-2 text-center" style={{ borderColor: 'var(--lo-card-border)', background: 'var(--lo-card)' }}>
+            <div key={i} className="lo-frosted-panel rounded-xl p-2 text-center">
               <g.icon size={12} className={`mx-auto mb-1 ${g.cls || ''} ${g.spin ? 'animate-spin' : ''}`} style={!g.cls ? { color: 'var(--lo-primary)' } : undefined} />
               <p className={`font-mono text-xs font-bold ${g.cls || ''}`} style={!g.cls ? { color: 'var(--lo-text)' } : undefined}>{g.val}</p>
               <p className="text-[8px] uppercase tracking-wide" style={{ color: 'var(--lo-text-secondary)' }}>{g.lbl}</p>
@@ -769,18 +815,18 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
       <Section icon={Star} title="Analytics" tint="primary" defaultOpen={false}>
         {tripStats ? (
           <div className="space-y-1.5">
-            <InfoRow label="Total trips" value={tripStats.total} />
-            <InfoRow label="Total revenue" value={`₱${tripStats.totalRevenue}`} />
-            <InfoRow label="Total income" value={`₱${tripStats.totalIncome}`} />
-            <InfoRow label="Total gas" value={`₱${tripStats.totalGas}`} />
-            <InfoRow label="Total others" value={`₱${tripStats.totalOthers}`} />
+            <InfoRow label="Total trips" value={tripStats.total} contrast />
+            <InfoRow label="Total revenue" value={`₱${tripStats.totalRevenue}`} contrast />
+            <InfoRow label="Total income" value={`₱${tripStats.totalIncome}`} contrast />
+            <InfoRow label="Total gas" value={`₱${tripStats.totalGas}`} contrast />
+            <InfoRow label="Total others" value={`₱${tripStats.totalOthers}`} contrast />
             <div className="mt-1 rounded-lg px-2 py-1.5" style={{ background: 'rgba(37,99,235,0.08)' }}>
-              <InfoRow label="Net" value={<span className={`font-bold ${tripStats.net >= 0 ? 'text-slate-900' : 'text-slate-900'}`}>₱{tripStats.net}</span>} />
+              <InfoRow label="Net" value={<span className="font-bold">₱{tripStats.net}</span>} contrast />
             </div>
             <div className="pt-2"><DriverAnalytics trips={trips} /></div>
           </div>
         ) : (
-          <p className="py-2 text-center text-[11px]" style={{ color: 'var(--lo-text-secondary)' }}>Complete trips to see stats.</p>
+          <p className="py-2 text-center text-[11px] text-white/85">Complete trips to see stats.</p>
         )}
       </Section>
 
@@ -881,9 +927,6 @@ export default function DriverView({ routes, connected, drawerOpen, onOpenDrawer
             )}
           </div>
         </div>
-      </Section>
-      <Section icon={Radio} title="Emergency Radio" tint="danger" defaultOpen={false} flat>
-        <EmergencyRadio logs={radioLogs} playingId={playingRadioId} />
       </Section>
       <Section icon={CloudRain} title="Weather & Analytics" tint="primary" defaultOpen={false}>
         <WeatherTab latitude={telemetry.lat} longitude={telemetry.lng} />

@@ -1,6 +1,6 @@
 import { Children, Fragment, cloneElement, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ChevronDown, ChevronRight, Info, Mail, MessageSquareText, Pencil, Phone, PanelLeftClose, PanelLeftOpen, UserRound, Users, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Info, Mail, MessageSquareText, MoreVertical, Pencil, Phone, PanelLeftClose, PanelLeftOpen, UserRound, Users, X } from 'lucide-react';
 import logoImg from '../assets/lookoutLogo.png';
 import bannerImg from '../assets/lookoutBanner.png';
 import { addUtilityInboxItem } from '../services/utilityInboxService.js';
@@ -198,9 +198,9 @@ export default function AppShell({ panel, children, dockItems = [], extraNavigat
         {(!selectedScreen || !selectedScreen.useCurrentScreen) && children}
         <AnimatedTabPanel activeKey={selectedScreen?.id ?? null} variant="screen" className="lo-transition-stack--fill z-[1200]">
           {selectedScreen && (
-          <section className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--lo-bg)]">
+          <section className="lo-road-background flex h-full min-h-0 flex-col overflow-hidden">
             <ScreenNavigationContext.Provider value={{ onBack: () => { setSelectedScreenId(null); setActiveDockItem(dockItems[0]?.id); } }}>
-              <div className={`min-h-0 flex-1 overflow-y-auto ${selectedScreen.title === 'My Details' || selectedScreen.title === 'Admin' ? 'p-0' : 'p-3 sm:p-5'}`}>
+              <div className={`lo-screen-scroll min-h-0 flex-1 overflow-y-auto ${selectedScreen.title === 'My Details' || selectedScreen.title === 'Admin' ? 'p-0' : 'p-3 sm:p-5'}`}>
                 {selectedScreen.useCurrentScreen
                   ? children
                   : selectedScreen.content ?? cloneElement(selectedScreen.element, { screen: true })}
@@ -269,14 +269,27 @@ export default function AppShell({ panel, children, dockItems = [], extraNavigat
                   onPointerDown={(event) => {
                     if (item.radio) {
                       event.preventDefault();
+                      event.currentTarget.setPointerCapture(event.pointerId);
                       window.dispatchEvent(new Event('lookout-radio-start'));
                     }
                   }}
                   onPointerUp={(_event) => {
                     if (item.radio) window.dispatchEvent(new Event('lookout-radio-stop'));
                   }}
-                  onPointerLeave={() => {
-                    if (item.radio && event.buttons) window.dispatchEvent(new Event('lookout-radio-stop'));
+                  onPointerCancel={() => {
+                    if (item.radio) window.dispatchEvent(new Event('lookout-radio-stop'));
+                  }}
+                  onKeyDown={(event) => {
+                    if (item.radio && (event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+                      event.preventDefault();
+                      window.dispatchEvent(new Event('lookout-radio-start'));
+                    }
+                  }}
+                  onKeyUp={(event) => {
+                    if (item.radio && (event.key === ' ' || event.key === 'Enter')) {
+                      event.preventDefault();
+                      window.dispatchEvent(new Event('lookout-radio-stop'));
+                    }
                   }}
                   disabled={disabled}
                   aria-label={label}
@@ -303,27 +316,33 @@ export default function AppShell({ panel, children, dockItems = [], extraNavigat
       )}
       <AnimatedPopup open={Boolean(utilityModal)}>
         {utilityModal && (
-        <div role="dialog" aria-modal="true" className={utilityModal === 'about' ? 'absolute inset-0 overflow-y-auto bg-white' : 'lo-dialog-card max-h-[80vh] w-full max-w-md overflow-y-auto p-5'}>
+        <div role="dialog" aria-modal="true" className={utilityModal === 'about' ? 'lo-about-background lo-about-scrollbar absolute inset-0 overflow-y-auto' : 'lo-dialog-card max-h-[80vh] w-full max-w-md overflow-y-auto p-5'}>
+            {utilityModal !== 'about' && (
             <div className="mb-4 flex items-start justify-between gap-3">
-              <h2 className="text-lg font-extrabold text-slate-900">{utilityModal === 'about' ? 'About LookOut!' : utilityModal === 'ask' ? 'Ask an admin' : 'Send feedback'}</h2>
-              {utilityModal !== 'about' && <button type="button" onClick={() => setUtilityModal('')} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl p-0 text-slate-500" aria-label="Close"><X size={18} /></button>}
+                <h2 className="text-lg font-extrabold text-slate-900">{utilityModal === 'ask' ? 'Ask an admin' : 'Send feedback'}</h2>
+                <button type="button" onClick={() => setUtilityModal('')} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl p-0 text-slate-500" aria-label="Close"><X size={18} /></button>
             </div>
+            )}
             {utilityModal === 'about' ? (
               <div className="relative min-h-full overflow-hidden">
-                <button type="button" onClick={() => setUtilityModal('')} className="absolute right-4 top-4 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg" aria-label="Close"><X size={20} /></button>
-                <img src={bannerImg} alt="LookOut!" className="h-[42vh] w-full object-cover" />
+                  <button type="button" onClick={() => setUtilityModal('')} className="lo-back-button absolute right-4 top-4 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-green-card transition-colors hover:bg-blue-700" aria-label="Back to app"><ArrowLeft size={20} aria-hidden="true" /></button>
+                <img src={bannerImg} alt="LookOut!" className="h-[42vh] w-full object-contain" />
                 <div className="relative mx-auto -mt-14 max-w-3xl px-5 pb-12 sm:px-8">
                   <div className="-ml-1 h-28 w-28 rounded-[2rem] border-8 border-white bg-white shadow-xl sm:h-32 sm:w-32">
                     <img src={logoImg} alt="LookOut! logo" className="h-full w-full rounded-[1.45rem] object-cover" />
                   </div>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[0.3em] text-blue-600">Credits & project overview</p>
-                  <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">LookOut!</h2>
-                  <p className="mt-4 max-w-xl text-sm leading-7 text-slate-600">A real-time public utility vehicle tracking app designed to help commuters, drivers, and administrators coordinate safer and more efficient trips across Iloilo City.</p>
-                  <div className="mt-10 border-t border-slate-200 pt-8">
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Project creators</p>
-                    <div className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+                  <div className="lo-frosted-panel mt-5 rounded-3xl p-5">
+                    <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-700">Credits & project overview</p>
+                    <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">LookOut!</h2>
+                    <p className="mt-4 max-w-xl text-sm leading-7 text-slate-700">A real-time public utility vehicle tracking app designed to help commuters, drivers, and administrators coordinate safer and more efficient trips across Iloilo City.</p>
+                    <p className="mt-4 text-base font-bold text-slate-900">A Real-Time PUV Tracking System,</p>
+                    <p className="text-sm leading-7 text-slate-700">always know when, when and what to ride</p>
+                  </div>
+                  <div className="lo-frosted-panel mt-4 rounded-3xl p-5">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-700">Project creators</p>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
                       {['Braga, Jessa Mae', 'De Guia, Ryzel John', 'Degala, Carlo Jay', 'Pangantihon, Joshua John Ezekiel', 'Yasa, Lianne Dane'].map((name) => (
-                        <div key={name} className="bg-white px-5 py-4 text-sm font-bold text-slate-900">{name}</div>
+                        <div key={name} className="rounded-xl border border-white/70 bg-white/65 px-5 py-4 text-sm font-bold text-slate-900">{name}</div>
                       ))}
                     </div>
                   </div>
@@ -443,11 +462,11 @@ export function Section({ id, icon: Icon, title, badge, children, defaultOpen = 
   if (screen) {
     const fullScreenProfile = title === 'My Details' || title === 'Admin';
     return (
-      <section className={fullScreenProfile ? 'min-h-full w-full' : flat ? 'mx-auto w-full max-w-3xl' : 'mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white'}>
-        <header className={`flex min-h-14 items-center gap-3 ${fullScreenProfile ? 'border-b border-slate-200 px-3' : flat ? 'px-1' : 'border-b border-slate-200 px-4'}`}>
+      <section className={fullScreenProfile ? 'min-h-full w-full' : 'mx-auto w-full max-w-3xl'}>
+        <header className={`flex min-h-14 items-center gap-3 ${flat ? 'px-1' : 'px-3'}`}>
           <ScreenBackButton />
           {Icon && <Icon size={19} className="shrink-0" style={{ color: tintClass }} aria-hidden="true" />}
-          <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+          <h2 className="text-sm font-bold text-white">{title}</h2>
         </header>
         <div className={fullScreenProfile ? '' : flat ? 'space-y-3 py-3' : 'space-y-3 p-4'}>{children}</div>
       </section>
@@ -479,22 +498,24 @@ export function ScreenBackButton({ className = '' }) {
   if (!screenNavigation) return null;
 
   return (
-    <button type="button" onClick={screenNavigation.onBack} aria-label="Back to previous screen" className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-green-card transition-colors hover:bg-blue-700 ${className}`}>
+    <button type="button" onClick={screenNavigation.onBack} aria-label="Back to previous screen" className={`lo-back-button flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-green-card transition-colors hover:bg-blue-700 ${className}`}>
       <ArrowLeft size={20} aria-hidden="true" />
     </button>
   );
 }
 
-export function InfoRow({ label, value, mono = false }) {
+export function InfoRow({ label, value, mono = false, contrast = false }) {
   return (
     <div className="flex min-h-8 items-start justify-between gap-3 text-xs">
-      <span className="text-slate-500">{label}</span>
-      <span className={`truncate text-right text-slate-900 ${mono ? 'font-mono' : ''}`}>{value ?? '—'}</span>
+      <span className={contrast ? 'text-white/80' : 'text-slate-500'}>{label}</span>
+      <span className={`truncate text-right ${contrast ? 'text-white' : 'text-slate-900'} ${mono ? 'font-mono' : ''}`}>{value ?? '—'}</span>
     </div>
   );
 }
 
 export function ProfileScreen({ profile, role, onEdit, stats = [], fallbackName = 'User', showStatDivider = true }) {
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef(null);
   const displayName = profile?.fullName || fallbackName;
   const initials = displayName.trim().charAt(0).toUpperCase() || 'U';
   const details = [
@@ -503,10 +524,53 @@ export function ProfileScreen({ profile, role, onEdit, stats = [], fallbackName 
     { label: 'Mobile', value: profile?.phone || '—', icon: Phone },
   ];
 
+  useEffect(() => {
+    if (!actionsOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!actionsRef.current?.contains(event.target)) setActionsOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [actionsOpen]);
+
   return (
-    <div className="min-h-full bg-[var(--lo-bg)] pb-10">
-      <div className="relative overflow-hidden px-5 pb-16 pt-6 text-white sm:px-8 sm:pb-20 sm:pt-8" style={{ background: 'var(--lo-primary)' }}>
-        <div className="mx-auto max-w-4xl">
+    <div className="mx-auto min-h-full max-w-md px-4 py-5 pb-10 sm:py-8">
+      <article className="lo-profile-card">
+        <div className="lo-profile-hero relative px-5 pb-7 pt-6 text-white sm:px-7">
+          <div ref={actionsRef} className="absolute right-3 top-3 z-20">
+            <button
+              type="button"
+              onClick={() => setActionsOpen((open) => !open)}
+              className="lo-profile-kebab-trigger flex min-h-11 min-w-11 items-center justify-center rounded-xl"
+              aria-label="Profile actions"
+              aria-haspopup="menu"
+              aria-expanded={actionsOpen}
+            >
+              <MoreVertical size={18} />
+            </button>
+            {actionsOpen && (
+              <div role="menu" className="lo-profile-menu absolute right-0 top-full mt-2 w-44">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    onEdit?.();
+                  }}
+                  className="lo-profile-edit-action flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-black"
+                >
+                  <Pencil size={14} /> Edit Details
+                </button>
+              </div>
+            )}
+          </div>
           <div className="flex flex-col items-center text-center">
             <div className="mb-3 h-24 w-24 overflow-hidden rounded-full border-4 border-white/90 bg-white shadow-lg sm:h-28 sm:w-28">
               {profile?.photoURL ? (
@@ -516,7 +580,7 @@ export function ProfileScreen({ profile, role, onEdit, stats = [], fallbackName 
               )}
             </div>
             <h2 className="text-xl font-black sm:text-2xl">{displayName}</h2>
-            <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.22em] text-white/75">{role}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-300">{role}</p>
           </div>
           {stats.length > 0 && (
             <div className={`mt-5 grid grid-cols-2 text-center sm:mx-auto sm:max-w-xl ${showStatDivider ? 'divide-x divide-white/25' : ''}`}>
@@ -529,14 +593,12 @@ export function ProfileScreen({ profile, role, onEdit, stats = [], fallbackName 
             </div>
           )}
         </div>
-      </div>
 
-      <div className="mx-auto -mt-10 max-w-4xl px-3 sm:-mt-12 sm:px-6">
-        <div className="rounded-[1.75rem] border border-slate-100 bg-white px-5 py-5 shadow-green-card sm:px-7">
+        <div className="px-5 py-5 sm:px-6 sm:py-6">
           <p className="mb-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">About me</p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-2">
             {details.map(({ label, value, icon: Icon }) => (
-              <div key={label} className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-3">
+              <div key={label} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50" style={{ color: 'var(--lo-primary)' }}>
                   <Icon size={16} />
                 </span>
@@ -547,16 +609,8 @@ export function ProfileScreen({ profile, role, onEdit, stats = [], fallbackName 
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-black text-white sm:max-w-xs"
-            style={{ background: 'var(--lo-primary)' }}
-          >
-            <Pencil size={14} /> Edit Details
-          </button>
         </div>
-      </div>
+      </article>
     </div>
   );
 }

@@ -62,47 +62,6 @@ export function pathLengthKm(points) {
   return total;
 }
 
-/**
- * Interpolate the position `distKm` along a polyline of [lat, lng] tuples.
- * Returns { lat, lng, bearing } — used by the GPS movement simulator.
- */
-export function pointAtDistance(points, distKm) {
-  if (!points.length) return null;
-
-  if (points.length === 1 || distKm <= 0) {
-    const next = points[1] ?? points[0];
-    return {
-      lat: points[0][0],
-      lng: points[0][1],
-      bearing: bearingDeg(points[0][0], points[0][1], next[0], next[1]),
-    };
-  }
-
-  let travelled = 0;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const [aLat, aLng] = points[i];
-    const [bLat, bLng] = points[i + 1];
-    const segKm = haversineKm(aLat, aLng, bLat, bLng);
-    if (travelled + segKm >= distKm && segKm > 0) {
-      const t = (distKm - travelled) / segKm;
-      return {
-        lat: aLat + (bLat - aLat) * t,
-        lng: aLng + (bLng - aLng) * t,
-        bearing: bearingDeg(aLat, aLng, bLat, bLng),
-      };
-    }
-    travelled += segKm;
-  }
-
-  const last = points[points.length - 1];
-  const prev = points[points.length - 2] ?? last;
-  return {
-    lat: last[0],
-    lng: last[1],
-    bearing: bearingDeg(prev[0], prev[1], last[0], last[1]),
-  };
-}
-
 /** Stop list -> Leaflet polyline positions, closing the loop when route.loop. */
 export function loopPositions(stops) {
   const pts = stops.map((s) => [s.lat, s.lng]);

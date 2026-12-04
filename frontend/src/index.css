@@ -51,6 +51,10 @@ body {
   background-color: var(--lo-bg);
 }
 
+#root * {
+  text-align: center !important;
+}
+
 select option {
   background-color: var(--lo-panel);
   color: var(--lo-text);
@@ -205,14 +209,73 @@ select option {
   box-shadow: 7px 15px 1px 3px #14B383 !important;
 }
 
+.lo-details-summary {
+  border: 1px solid rgba(20, 179, 131, 0.22);
+  background: #F1F5F9;
+}
+
 .lo-list-card {
-  border: 0 !important;
-  border-radius: 1.5rem !important;
-  background: #FFFFFF !important;
+  position: relative;
+  border: 1px solid rgba(20, 179, 131, 0.42);
+  border-radius: 1.35rem;
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.88), rgba(219, 234, 254, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(20, 179, 131, 0.16), 0 8px 22px rgba(16, 27, 47, 0.16);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  color: #0F172A;
+}
+
+.lo-list-card:has(.lo-kebab-menu) {
+  z-index: 30;
+}
+
+.lo-list-card .text-slate-500 {
+  color: #475569;
+}
+
+.lo-list-card .text-slate-700 {
+  color: #334155;
+}
+
+.lo-list-card [class~="text-[10px]"] {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.lo-list-card p[class~="text-xs"] {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.lo-frosted-panel {
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(135deg, rgba(248, 250, 252, 0.9), rgba(219, 234, 254, 0.76));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(20, 179, 131, 0.14), 0 8px 20px rgba(16, 27, 47, 0.18);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+.lo-weather-rain {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, rgba(254, 242, 242, 0.92), rgba(255, 228, 230, 0.78));
+}
+
+.lo-weather-unavailable {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, rgba(254, 242, 242, 0.92), rgba(255, 228, 230, 0.78));
+  color: #B91C1C;
+}
+
+.lo-frosted-panel :is(div, section, article, li)[class*="rounded-"]:not([class*="rounded-full"]) {
   box-shadow: none !important;
 }
 
-#root :is(div, section, article, li)[class*="rounded-"]:not([class*="rounded-full"]):is([class*="bg-white"], [class*="bg-slate-50"], [style*="var(--lo-card)"], [style*="var(--lo-panel)"]) {
+#root .lo-kebab > button,
+#root .lo-profile-kebab-trigger {
+  box-shadow: none !important;
+}
+
+#root :is(div, section, article, li)[class*="rounded-"]:not([class*="rounded-full"]):not(.lo-weather-map-alert):is([class*="bg-white"], [class*="bg-slate-50"], [style*="var(--lo-card)"], [style*="var(--lo-panel)"]) {
   box-shadow: var(--shadow-green-card);
 }
 
@@ -358,6 +421,128 @@ button.bg-blue-600:hover:not(:disabled) {
 .lo-transition-screen-exit {
   animation-name: lo-screen-switch-exit;
   pointer-events: none;
+}
+
+.lo-road-background {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-dark-blue);
+  background-image: url('./assets/road_lookOut.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.lo-road-background::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: rgba(18, 30, 53, 0.28);
+  content: '';
+  pointer-events: none;
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.lo-about-background {
+  background-color: var(--color-dark-blue);
+  background-image: linear-gradient(rgba(18, 30, 53, 0.12), rgba(18, 30, 53, 0.12)), url('./assets/road_lookOut.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.lo-about-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.lo-about-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.lo-screen-scroll {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
+  scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .lo-screen-scroll {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.lo-profile-card {
+  border: 2px solid #14B383;
+  border-radius: 1.75rem;
+  background: #FFFFFF;
+  box-shadow: 7px 15px 1px 3px #14B383;
+}
+
+.lo-profile-card :is(div, section, article, li)[class*="rounded-"]:not([class*="rounded-full"]) {
+  box-shadow: none !important;
+}
+
+.lo-profile-hero {
+  border-radius: 1.6rem 1.6rem 0 0;
+  background: var(--color-dark-blue);
+}
+
+#root .lo-profile-kebab-trigger {
+  border: 2px solid #14B383;
+  background: linear-gradient(145deg, #2563EB, #1D4ED8 58%, #14B383);
+  color: #FFFFFF;
+  box-shadow: none !important;
+}
+
+#root .lo-profile-menu {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .lo-profile-edit-action {
+  border: 2px solid #14B383;
+  background: linear-gradient(145deg, #2563EB, #1D4ED8 58%, #14B383);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #14B383, 0 7px 12px rgba(16, 27, 47, 0.3) !important;
+}
+
+.lo-back-button {
+  transform: translateY(-2px);
+  border: 2px solid #14B383;
+  background: linear-gradient(145deg, #2563EB, #1D4ED8 58%, #14B383);
+  box-shadow: 0 5px 0 #14B383, 0 8px 14px rgba(16, 27, 47, 0.42) !important;
+}
+
+.lo-back-button:hover {
+  filter: brightness(1.08);
+}
+
+#root input.lo-search-inset {
+  border-color: rgba(20, 179, 131, 0.65);
+  background-color: #E2E8F0;
+  box-shadow: inset 3px 4px 7px rgba(16, 27, 47, 0.2), inset -2px -2px 4px rgba(255, 255, 255, 0.9);
+}
+
+#root input.lo-search-inset:focus {
+  border-color: #2563EB;
+  box-shadow: inset 2px 3px 5px rgba(16, 27, 47, 0.18), 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+#root .lo-sort-button {
+  transform: translateY(-2px);
+  border: 2px solid #14B383;
+  background: linear-gradient(145deg, #2563EB, #1D4ED8 58%, #14B383);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #14B383, 0 7px 12px rgba(16, 27, 47, 0.35) !important;
+}
+
+#root .lo-sort-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-3px);
 }
 
 .lo-transition-tab-enter {
@@ -639,6 +824,14 @@ a.leaflet-popup-close-button {
   -ms-overflow-style: none;
 }
 
+.auth-about-background {
+  background-color: var(--color-dark-blue);
+  background-image: url('./assets/road_lookOut.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
 .auth-page-scroll::-webkit-scrollbar {
   display: none;
 }
@@ -708,6 +901,11 @@ a.leaflet-popup-close-button {
 
 .lo-toast {
   animation: toast-in 0.25s ease-out;
+  box-shadow: 0 1px 0 #14B383, 0 2px 4px rgba(16, 27, 47, 0.12) !important;
+}
+
+.lo-weather-map-alert {
+  box-shadow: 0 1px 0 #14B383, 0 2px 4px rgba(16, 27, 47, 0.12) !important;
 }
 
 /* ------------------ Kebab menu ------------------ */
@@ -958,5 +1156,16 @@ a.leaflet-popup-close-button {
   .sidebar-nav__icon,
   .sidebar-back-button {
     transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
   }
 }

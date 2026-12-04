@@ -31,15 +31,8 @@ import { timeAgo } from '../services/pokeService.js';
 import { ExpandableListCard, SearchSortBar, ConfirmToast } from './KebabMenu.jsx';
 import { createAnnouncement, updateAnnouncement, deleteAnnouncement, getAllAnnouncements } from '../services/announcementService.js';
 import { addAdminLog, clearAdminLogs, getAdminLogs } from '../services/adminActivityService.js';
-import EmergencyRadio from './EmergencyRadio.jsx';
 import WeatherTab from './WeatherTab.jsx';
 import { deleteUtilityInboxItem, getUtilityInbox, markUtilityInboxRead } from '../services/utilityInboxService.js';
-
-const ROLE_STYLES = {
-  commuter: 'bg-slate-50 text-blue-600',
-  driver: 'bg-emerald-500 text-slate-900',
-  admin: 'bg-slate-50 text-slate-900',
-};
 
 const emptyDraft = { fullName: '', phone: '', role: 'commuter', plates: '', activePlate: '' };
 
@@ -116,7 +109,7 @@ function FleetAnalytics({ rides, trips }) {
   );
 }
 
-export default function AdminView({ vehicles = [], onViewChange, onOpenDrawer, onCloseDrawer, drawerOpen, collapsed, onToggleCollapse, radioLogs = [], playingRadioId = '', utilityProfile }) {
+export default function AdminView({ vehicles = [], onViewChange, onOpenDrawer, onCloseDrawer, drawerOpen, collapsed, onToggleCollapse, utilityProfile }) {
   const { profile } = useAuth();
   const [users, setUsers] = useState([]);
   const [pokes, setPokes] = useState([]);
@@ -518,9 +511,6 @@ export default function AdminView({ vehicles = [], onViewChange, onOpenDrawer, o
           </div>
         )}
       </Section>
-      <Section icon={Radio} title="Emergency Radio" tint="danger" defaultOpen={false} flat>
-        <EmergencyRadio logs={radioLogs} playingId={playingRadioId} />
-      </Section>
       <Section icon={CloudRain} title="Weather & Analytics" tint="primary" defaultOpen={false}>
         <WeatherTab />
       </Section>
@@ -554,7 +544,7 @@ export default function AdminView({ vehicles = [], onViewChange, onOpenDrawer, o
 
   return (
     <AppShell brand="Admin" panel={panel} dockItems={dockItems} utilityProfile={utilityProfile} extraNavigationItems={[{ id: 'admin-accounts', title: 'Accounts', icon: Users, useCurrentScreen: true }]} open={drawerOpen} onOpenDrawer={onOpenDrawer} onCloseDrawer={onCloseDrawer} collapsed={collapsed} onToggleCollapse={onToggleCollapse}>
-      <div id="admin-accounts" className="h-full scroll-m-6 overflow-y-auto bg-[var(--lo-bg)] p-3 sm:p-5">
+      <div id="admin-accounts" className="lo-screen-scroll h-full scroll-m-6 overflow-y-auto bg-[var(--lo-bg)] p-3 sm:p-5">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <ScreenBackButton />
@@ -618,7 +608,7 @@ export default function AdminView({ vehicles = [], onViewChange, onOpenDrawer, o
               leading={<input type="checkbox" checked={selectedUsers.includes(user.uid)} disabled={user.uid === profile?.uid}
                 onChange={(event) => setSelectedUsers((current) => event.target.checked ? [...current, user.uid] : current.filter((uid) => uid !== user.uid))}
                 aria-label={`Select account ${user.fullName || user.email}`} />}
-              summary={<><p className="truncate text-xs font-bold text-slate-900">{user.fullName || 'User'}</p><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${ROLE_STYLES[user.role] || ROLE_STYLES.commuter}`}>{user.role}</span></>}
+              summary={<><p className="truncate text-xs font-bold text-slate-900">{user.fullName || 'User'}</p><span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">{user.role}</span></>}
               details={<dl className="space-y-1 text-[10px]"><div className="flex justify-between gap-2"><dt className="text-slate-500">Email</dt><dd className="truncate text-right text-slate-900">{user.email || '—'}</dd></div><div className="flex justify-between gap-2"><dt className="text-slate-500">Phone</dt><dd className="text-right text-slate-900">{user.phone || '—'}</dd></div><div className="flex justify-between gap-2"><dt className="text-slate-500">Active plate</dt><dd className="text-right text-slate-900">{user.activePlate || '—'}</dd></div></dl>}
               actions={[
                 { icon: Users, label: 'Open account', onClick: () => setSelectedUser(user) },

@@ -21,9 +21,8 @@ import {
 import AppShell, { AnimatedPopup, InfoRow, ProfileScreen, Section } from './AppShell.jsx';
 import VehicleMarker from './VehicleMarker.jsx';
 import AntiBunchingSpatialLayer from './AntiBunchingSpatialLayer.jsx';
-import EmergencyRadio from './EmergencyRadio.jsx';
 import WeatherTab from './WeatherTab.jsx';
-import { ExpandableListCard, SearchSortBar } from './KebabMenu.jsx';
+import { ConfirmToast, ExpandableListCard, SearchSortBar } from './KebabMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendPoke } from '../services/pokeService.js';
 import { firebaseReady } from '../services/firebase.js';
@@ -101,40 +100,40 @@ function RideCharts({ rides }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">Routes ridden</p>
-        <div className="flex items-center gap-4">
-          <div className="h-24 w-24 shrink-0 rounded-full" style={{ background: total ? `conic-gradient(${stops.join(', ')})` : '#e2e8f0' }} />
-          <div className="min-w-0 space-y-1">
+      <section className="lo-frosted-panel rounded-2xl p-3">
+        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-700">Routes ridden</p>
+        <div className="flex items-center gap-3">
+          <div className="h-20 w-20 shrink-0 rounded-full" style={{ background: total ? `conic-gradient(${stops.join(', ')})` : '#e2e8f0' }} />
+          <div className="min-w-0 flex-1 space-y-1.5">
             {routeEntries.map(([routeName, count], index) => (
-              <div key={routeName} className="flex items-center gap-2 text-[10px]">
+              <div key={routeName} className="flex items-center gap-2 text-xs">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} />
-                <span className="truncate text-slate-600">{routeName}</span>
+                <span className="truncate text-slate-700">{routeName}</span>
                 <strong className="ml-auto text-slate-900">{count}</strong>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">Daily rides · last 7 days</p>
-        <div className="flex h-28 items-end gap-2 rounded-xl bg-slate-50 px-2 pt-3">
+      <section className="lo-frosted-panel rounded-2xl p-3">
+        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-700">Daily rides · last 7 days</p>
+        <div className="flex h-32 items-end gap-2 rounded-xl border border-white/70 bg-white/45 px-2 pt-3">
           {daily.map((day) => (
             <div key={day.date.toISOString()} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-[9px] font-bold text-slate-700">{day.count}</span>
-              <div className="w-full max-w-8 rounded-t-md bg-blue-600" style={{ height: `${Math.max(day.count ? 18 : 3, (day.count / maxDaily) * 70)}px` }} />
-              <span className="pb-1 text-[9px] text-slate-500">{day.date.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2)}</span>
+              <span className="text-[11px] font-bold text-slate-800">{day.count}</span>
+              <div className="w-full max-w-8 rounded-t-md bg-blue-600" style={{ height: `${Math.max(day.count ? 20 : 3, (day.count / maxDaily) * 82)}px` }} />
+              <span className="pb-1 text-[10px] font-semibold text-slate-600">{day.date.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2)}</span>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Today</p>
-        <p className="mt-1 text-2xl font-bold text-slate-900">{todayRides.length}</p>
-        <p className="text-[10px] text-slate-500">rides · {todayMinutes.toFixed(todayMinutes % 1 ? 1 : 0)} minutes ridden</p>
-      </div>
+      <section className="lo-frosted-panel rounded-2xl p-3.5">
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-700">Today</p>
+        <p className="mt-1 text-3xl font-black text-slate-900">{todayRides.length}</p>
+        <p className="text-xs font-medium text-slate-600">rides · {todayMinutes.toFixed(todayMinutes % 1 ? 1 : 0)} minutes ridden</p>
+      </section>
     </div>
   );
 }
@@ -176,8 +175,6 @@ export default function CommuterView({
   onCloseDrawer,
   collapsed,
   onToggleCollapse,
-  radioLogs = [],
-  playingRadioId = '',
   utilityProfile,
 }) {
   const { profile, role, updateDetails } = useAuth();
@@ -193,6 +190,7 @@ export default function CommuterView({
   const [locState, setLocState] = useState('idle');
   const [pokes, setPokes] = useState({});
   const [toast, setToast] = useState('');
+  const [deleteToast, setDeleteToast] = useState('');
   const [weather, setWeather] = useState({ loading: true, precipitation: null });
   const [routeEtaMinutes, setRouteEtaMinutes] = useState(null);
   const [routeEtaLoading, setRouteEtaLoading] = useState(false);
@@ -500,7 +498,7 @@ export default function CommuterView({
       deleteAnalyticsRecord(removedRide)
         .catch((syncError) => setToast(`Ride removed locally, but cloud deletion failed: ${syncError.message}`));
     }
-    setToast(`${plate || 'Ride'} removed from recent rides`);
+    setDeleteToast(`${plate || 'Ride'} removed from recent rides`);
   };
 
   const confirmBulkRideDelete = () => {
@@ -521,7 +519,7 @@ export default function CommuterView({
             .catch((syncError) => setToast(`Rides removed locally, but cloud deletion failed: ${syncError.message}`));
         });
       }
-      setToast(`${selectedRecent.length} recent rides removed`);
+      setDeleteToast(`${selectedRecent.length} recent rides removed`);
       setSelectedRecent([]);
     }
     setBulkRideConfirm('');
@@ -618,19 +616,35 @@ export default function CommuterView({
                   aria-label={`Select saved ride ${t.plate}`} />}
                 summary={
                   <>
-                    <p className="text-[10px] font-semibold text-slate-500">
+                    <p className="text-xs font-semibold text-slate-600">
                       {Number.isNaN(new Date(t.firstTrip || t.lastTrip || '').getTime())
                         ? 'Date unavailable'
                         : new Date(t.firstTrip || t.lastTrip).toLocaleDateString()}
                     </p>
-                    <p className="truncate text-xs font-bold text-slate-900">{t.plate}</p>
+                    <p className="truncate text-sm font-bold text-slate-900">{t.plate}</p>
                   </>
                 }
+                detailsHeader={
+                  <dl className="grid grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold text-slate-600">Ride date</dt>
+                      <dd className="mt-1 break-words text-sm font-bold text-slate-900">
+                        {Number.isNaN(new Date(t.firstTrip || t.lastTrip || '').getTime())
+                          ? 'Date unavailable'
+                          : new Date(t.firstTrip || t.lastTrip).toLocaleDateString()}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold text-slate-600">Plate number</dt>
+                      <dd className="mt-1 break-words text-sm font-bold text-slate-900">{t.plate || '—'}</dd>
+                    </div>
+                  </dl>
+                }
                 details={
-                  <dl className="space-y-1 text-[10px]">
-                    <div className="flex justify-between gap-2"><dt className="text-slate-500">Operator</dt><dd className="truncate text-right text-slate-900">{t.operatorName}</dd></div>
-                    <div className="flex justify-between gap-2"><dt className="text-slate-500">Driver</dt><dd className="truncate text-right text-slate-900">{t.driverName}</dd></div>
-                    <div className="flex justify-between gap-2"><dt className="text-slate-500">First trip</dt><dd className="text-right text-slate-900">{t.firstTrip}</dd></div>
+                  <dl className="grid gap-3 text-xs">
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3"><dt className="font-medium text-slate-600">Operator</dt><dd className="break-words text-right font-semibold text-slate-900">{t.operatorName || '—'}</dd></div>
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3"><dt className="font-medium text-slate-600">Driver</dt><dd className="break-words text-right font-semibold text-slate-900">{t.driverName || '—'}</dd></div>
+                    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3"><dt className="font-medium text-slate-600">First trip</dt><dd className="break-words text-right font-semibold text-slate-900">{t.firstTrip || '—'}</dd></div>
                   </dl>
                 }
                 actions={[{ icon: Bookmark, label: 'Remove from saved', danger: true, onClick: () => removeSaved(t.id, t.plate) }]}
@@ -703,9 +717,18 @@ export default function CommuterView({
       <Section icon={Star} title="Analytics" tint="primary" defaultOpen={false}>
         {stats ? (
           <div className="space-y-3">
-            <InfoRow label="Total rides" value={stats.total} />
-            <InfoRow label="Operators" value={stats.routes} />
-            <InfoRow label="Unique plates" value={stats.vehicles} />
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: 'Total rides', value: stats.total },
+                { label: 'Operators', value: stats.routes },
+                { label: 'Unique plates', value: stats.vehicles },
+              ].map((item) => (
+                <div key={item.label} className="lo-frosted-panel min-w-0 rounded-xl px-2 py-3 text-center">
+                  <p className="text-xl font-black text-slate-900">{item.value}</p>
+                  <p className="mt-1 text-[10px] font-bold leading-tight text-slate-700">{item.label}</p>
+                </div>
+              ))}
+            </div>
             <RideCharts rides={recentRides} />
           </div>
         ) : (
@@ -790,7 +813,7 @@ export default function CommuterView({
         </div>
 
         <div className="pointer-events-none absolute left-2 right-2 top-[3.25rem] z-[1000] flex justify-center lg:left-3 lg:right-auto">
-          <div className="pointer-events-auto rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xl">
+          <div className="lo-weather-map-alert pointer-events-auto rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xl">
             {weather.loading ? (
               <p className="text-xs font-semibold text-slate-500">Checking rain…</p>
             ) : weather.precipitation == null ? (
@@ -865,6 +888,7 @@ export default function CommuterView({
             {toast}
           </div>
         )}
+        <ConfirmToast message={deleteToast} onClose={() => setDeleteToast('')} />
 
         <AnimatedPopup open={Boolean(bulkRideConfirm)}>
           {bulkRideConfirm && (

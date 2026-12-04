@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Bus, Loader2, RefreshCw } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import AuthScreen from './components/AuthScreen.jsx';
@@ -31,9 +31,6 @@ export default function App() {
   const [vehiclesById, setVehiclesById] = useState({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
-  const [radioLogs, setRadioLogs] = useState([]);
-  const [playingRadioId, setPlayingRadioId] = useState('');
-  const radioUrlsRef = useRef([]);
 
   useEffect(() => {
     let active = true;
@@ -79,32 +76,6 @@ export default function App() {
       socket.off('driverMoved', onMoved);
       socket.off('driverDisconnected', onGone);
     };
-  }, []);
-
-  useEffect(() => {
-    const onEmergencyRadio = (payload) => {
-      let bytes = payload;
-      if (payload && !ArrayBuffer.isView(payload) && payload.buffer instanceof ArrayBuffer) bytes = payload.buffer;
-      else if (payload?.data) bytes = payload.data;
-      if (!bytes) return;
-
-      const buffer = bytes instanceof ArrayBuffer ? bytes : Uint8Array.from(bytes).buffer;
-      const url = URL.createObjectURL(new Blob([buffer], { type: 'audio/webm' }));
-      radioUrlsRef.current.push(url);
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const audio = new Audio(url);
-      setRadioLogs((current) => [{ id, url, audio, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, ...current].slice(0, 30));
-      setPlayingRadioId(id);
-      audio.play().catch(() => {});
-      audio.addEventListener('ended', () => setPlayingRadioId((current) => current === id ? '' : current), { once: true });
-    };
-
-    socket.on('emergency_radio', onEmergencyRadio);
-    return () => socket.off('emergency_radio', onEmergencyRadio);
-  }, []);
-
-  useEffect(() => () => {
-    radioUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
   const loadRoutes = useCallback(async () => {
@@ -173,13 +144,11 @@ export default function App() {
     onCloseDrawer: closeDrawer,
     collapsed: panelCollapsed,
     onToggleCollapse: () => setPanelCollapsed((v) => !v),
-    radioLogs,
-    playingRadioId,
   };
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[var(--lo-bg)] text-slate-900">
-      <EmergencyRadio dockOnly logs={radioLogs} playingId={playingRadioId} />
+      {role === 'driver' && <EmergencyRadio />}
       <Navbar view={view} onViewChange={switchView} connected={connected} profile={profile} role={role} isAdmin={isAdmin} isDemo={isDemo} onSignOut={signOut} onOpenSidebar={openDrawer} />
 
       {firebaseMissing && (
@@ -205,7 +174,7 @@ export default function App() {
         </div>
       )}
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <div key={view} className="lo-role-screen-enter h-full min-h-0">
+        <div key={view} className="lo-role-screen-enter lo-road-background h-full min-h-0">
           {view === 'admin' ? (
             <AdminView vehicles={vehicles} onViewChange={switchView} {...shellProps} />
           ) : view === 'driver' ? (

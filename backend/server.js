@@ -216,6 +216,7 @@ const io = new Server(httpServer, {
   pingTimeout: 25000,
   maxHttpBufferSize: 2 * 1024 * 1024,
 });
+const DRIVER_RADIO_ROOM = 'driver-radio';
 
 function liveCount() {
   return Object.keys(activeDrivers).length;
@@ -344,12 +345,64 @@ io.on('connection', (socket) => {
     console.log(`[👋] Poke → ${result.plate} (total ${result.count}) from ${result.poke.fromName}`);
   });
 
-  socket.on('emergency_radio', (audioBuffer) => {
-    if (!audioBuffer || (audioBuffer.byteLength || audioBuffer.length || 0) > 1024 * 1024) {
-      socket.emit('radioError', { message: 'Transmission is too large.' });
+  socket.on('radio:join', (ack) => {
+    socket.join(DRIVER_RADIO_ROOM);
+    if (typeof ack === 'function') ack({ ok: true });
+  });
+
+  socket.on('radio:leave', () => {
+    socket.leave(DRIVER_RADIO_ROOM);
+  });
+
+  socket.on('radio:peers', (ack) => {
+    if (typeof ack !== 'function') return;
+    if (!socket.rooms.has(DRIVER_RADIO_ROOM)) {
+      ack({ ok: false, peerIds: [] });
       return;
     }
-    socket.broadcast.emit('emergency_radio', audioBuffer);
+
+    const peers = [...(io.sockets.adapter.rooms.get(DRIVER_RADIO_ROOM) || [])]
+      .filter((socketId) => socketId !== socket.id);
+    ack({ ok: true, peerIds: peers });
+  });
+
+  socket.on('radio:signal', (payload = {}) => {
+    const target = typeof payload.target === 'string' ? payload.target : '';
+    const transmissionId = typeof payload.transmissionId === 'string' ? payload.transmissionId : '';
+    const targetSocket = io.sockets.sockets.get(target);
+    if (
+      !socket.rooms.has(DRIVER_RADIO_ROOM)
+      || !targetSocket?.rooms.has(DRIVER_RADIO_ROOM)
+      || !transmissionId
+      || transmissionId.length > 128
+      || (!payload.description && !payload.candidate)
+    ) return;
+
+    io.to(target).emit('radio:signal', {
+      from: socket.id,
+      transmissionId,
+      description: payload.description,
+      candidate: payload.candidate,
+    });
+  });
+
+  socket.on('radio:end', (payload = {}) => {
+    const transmissionId = typeof payload.transmissionId === 'string' ? payload.transmissionId : '';
+    if (!socket.rooms.has(DRIVER_RADIO_ROOM) || !transmissionId) return;
+    socket.to(DRIVER_RADIO_ROOM).emit('radio:end', { from: socket.id, transmissionId });
+  });
+
+  socket.on('radio:received', (payload = {}) => {
+    const target = typeof payload.target === 'string' ? payload.target : '';
+    const transmissionId = typeof payload.transmissionId === 'string' ? payload.transmissionId : '';
+    const targetSocket = io.sockets.sockets.get(target);
+    if (
+      !socket.rooms.has(DRIVER_RADIO_ROOM)
+      || !targetSocket?.rooms.has(DRIVER_RADIO_ROOM)
+      || !transmissionId
+    ) return;
+
+    io.to(target).emit('radio:received', { transmissionId });
   });
 
   /** Driver pressed "End Trip" — remove instantly instead of waiting for disconnect. */

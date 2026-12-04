@@ -29,7 +29,7 @@ look_out!/
 │   ├── src/App.jsx            # Fleet state + socket subscriptions (single source)
 │   ├── src/components/
 │   │   ├── CommuterView.jsx   # Live map, route filter, stop ETA panel
-│   │   ├── DriverView.jsx     # GPS broadcaster + classroom movement simulator
+│   │   ├── DriverView.jsx     # Browser GPS broadcaster and trip controls
 │   │   └── ...                # VehicleMarker, Navbar, StatCard, PulseDot
 │   ├── src/services/socket.js # Shared Socket.IO client singleton
 │   └── src/utils/geo.js       # Haversine, bearing, ETA, polyline helpers

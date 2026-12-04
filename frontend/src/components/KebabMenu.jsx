@@ -79,7 +79,7 @@ export function KebabMenu({ items = [] }) {
   );
 }
 
-export function ExpandableListCard({ summary, details, leading, actions = [], footer, className = '', onToggleExpand }) {
+export function ExpandableListCard({ summary, details, detailsHeader = summary, leading, actions = [], footer, className = '', onToggleExpand }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const menuItems = [
     { icon: Eye, label: 'View more', onClick: () => { setDetailsOpen(true); onToggleExpand?.(); } },
@@ -87,8 +87,8 @@ export function ExpandableListCard({ summary, details, leading, actions = [], fo
   ];
 
   return (
-    <article className={`lo-list-card min-w-0 p-3 ${className}`}>
-      <div className="flex items-start gap-2">
+    <article className={`lo-list-card min-w-0 p-3.5 ${className}`}>
+      <div className="flex items-center gap-3">
         {leading}
         <div className="min-w-0 flex-1">{summary}</div>
         <KebabMenu items={menuItems} />
@@ -96,15 +96,15 @@ export function ExpandableListCard({ summary, details, leading, actions = [], fo
       {footer}
       <AnimatedPopup open={detailsOpen}>
         {detailsOpen && (
-            <section role="dialog" aria-modal="true" aria-label="List item details" className="lo-dialog-card max-h-[80dvh] w-full max-w-sm overflow-y-auto p-4">
-              <header className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-bold text-slate-900">Details</h2>
+            <section role="dialog" aria-modal="true" aria-label="List item details" className="lo-dialog-card min-h-[18rem] max-h-[80dvh] w-full max-w-sm overflow-y-auto p-5 sm:p-6">
+              <header className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-extrabold text-slate-900">Details</h2>
                 <button type="button" onClick={() => setDetailsOpen(false)} aria-label="Close details" className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500">
                   <X size={18} />
                 </button>
               </header>
-              <div className="mb-3">{summary}</div>
-              <div className="border-t border-slate-200 pt-3">{details}</div>
+              <div className="lo-details-summary mb-4 rounded-xl p-4">{detailsHeader}</div>
+              <div className="border-t border-slate-200 pt-4">{details}</div>
             </section>
         )}
       </AnimatedPopup>
@@ -134,7 +134,7 @@ export function SearchSortBar({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={placeholder}
-        className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600/25"
+        className="lo-search-inset flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600/25"
       />
       {fields.length > 0 && (
         <button
@@ -147,7 +147,7 @@ export function SearchSortBar({
             }
             setFieldIdx((i) => (i + 1) % fields.length);
           }}
-          className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-bold text-slate-900  "
+          className="lo-sort-button flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-bold text-slate-900  "
           title={`Sort by ${currentField}`}
         >
           <ArrowUpDown size={12} />

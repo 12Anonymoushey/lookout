@@ -82,9 +82,8 @@ export default function Navbar({ view, onViewChange, connected, profile, role, i
                 <div className="border-b px-3.5 py-3" style={{ borderColor: 'var(--lo-panel-border)' }}>
                   <p className="truncate text-sm font-bold" style={{ color: 'var(--lo-text)' }}>{profile?.fullName ?? 'User'}</p>
                   <p className="truncate text-[11px]" style={{ color: 'var(--lo-text-secondary)' }}>{profile?.email ?? '—'}</p>
-                  <span className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
-                    style={{ background: 'var(--lo-bg)', color: 'var(--lo-primary)' }}>
-                    {isAdmin ? <ShieldCheck size={10} /> : role === 'driver' ? <Bus size={10} /> : <Users size={10} />}
+                  <span className="mt-2 block text-[11px] font-medium capitalize"
+                    style={{ color: 'var(--lo-text-secondary)' }}>
                     {role ?? 'commuter'}
                   </span>
                 </div>

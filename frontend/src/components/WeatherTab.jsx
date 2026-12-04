@@ -63,28 +63,28 @@ export default function WeatherTab({ latitude, longitude }) {
 
   const raining = data.precipitation > 2;
   return (
-    <div className="space-y-3">
+    <div className="mx-auto w-full max-w-xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-bold text-slate-900">Live weather analytics</p>
-          <p className="text-[10px] text-slate-500">Open-Meteo · updated every minute</p>
+          <p className="text-sm font-bold text-white">Live weather analytics</p>
+          <p className="text-xs text-white/75">Open-Meteo · updated every minute</p>
         </div>
-        <RefreshCw size={14} className={data.loading ? 'animate-spin text-blue-600' : 'text-slate-400'} />
+        <RefreshCw size={16} className={data.loading ? 'animate-spin text-white' : 'text-white/75'} />
       </div>
-      {data.loading && <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">Loading live conditions…</p>}
-      {!data.loading && data.precipitation == null && <p className="rounded-xl bg-red-50 px-3 py-4 text-center text-xs font-semibold text-red-500">Weather data unavailable.</p>}
+      {data.loading && <p className="lo-frosted-panel rounded-2xl px-4 py-5 text-center text-sm font-medium text-slate-700">Loading live conditions…</p>}
+      {!data.loading && data.precipitation == null && <p className="lo-frosted-panel lo-weather-unavailable rounded-2xl px-4 py-5 text-center text-sm font-semibold">Weather data unavailable.</p>}
       {!data.loading && data.precipitation != null && (
         <>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-center"><p className="text-lg font-extrabold text-slate-900">{data.precipitation.toFixed(1)}</p><p className="text-[9px] uppercase text-slate-500">mm rain</p></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-center"><p className="text-lg font-extrabold text-slate-900">{Number.isFinite(data.temperature) ? `${data.temperature.toFixed(1)}°` : '—'}</p><p className="text-[9px] uppercase text-slate-500">temperature</p></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-center"><p className="text-lg font-extrabold text-slate-900">{Number.isFinite(data.humidity) ? `${Math.round(data.humidity)}%` : '—'}</p><p className="text-[9px] uppercase text-slate-500">humidity</p></div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="lo-frosted-panel min-w-0 rounded-2xl px-2 py-4 text-center"><p className="text-xl font-black text-slate-900">{data.precipitation.toFixed(1)}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-700">mm rain</p></div>
+            <div className="lo-frosted-panel min-w-0 rounded-2xl px-2 py-4 text-center"><p className="text-xl font-black text-slate-900">{Number.isFinite(data.temperature) ? `${data.temperature.toFixed(1)}°` : '—'}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-700">temperature</p></div>
+            <div className="lo-frosted-panel min-w-0 rounded-2xl px-2 py-4 text-center"><p className="text-xl font-black text-slate-900">{Number.isFinite(data.humidity) ? `${Math.round(data.humidity)}%` : '—'}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-700">humidity</p></div>
           </div>
-          <div className={`flex items-start gap-2 rounded-xl border p-3 ${raining ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white'}`}>
+          <div className={`lo-frosted-panel ${raining ? 'lo-weather-rain' : ''} flex items-start gap-3 rounded-2xl p-4`}>
             <CloudRain size={18} className={raining ? 'text-red-500' : 'text-emerald-500'} />
             <div>
-              <p className={`text-xs font-bold ${raining ? 'text-red-500' : 'text-slate-900'}`}>{raining ? 'Rain detected — higher passenger demand expected.' : 'No significant rain detected.'}</p>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-500">{raining ? 'Drivers and commuters should expect possible delays and increased demand.' : 'Operating conditions currently show no major rain impact.'}</p>
+              <p className={`text-sm font-bold ${raining ? 'text-red-700' : 'text-slate-900'}`}>{raining ? 'Rain detected — higher passenger demand expected.' : 'No significant rain detected.'}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700">{raining ? 'Drivers and commuters should expect possible delays and increased demand.' : 'Operating conditions currently show no major rain impact.'}</p>
             </div>
           </div>
         </>

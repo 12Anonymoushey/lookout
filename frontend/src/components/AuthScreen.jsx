@@ -101,9 +101,9 @@ export default function AuthScreen() {
     <div className="relative h-dvh w-full overflow-hidden bg-dark-blue">
       <main ref={scrollRef} className="auth-page-scroll h-full w-full snap-y snap-mandatory overflow-y-auto overflow-x-hidden bg-dark-blue">
       <section id="auth-top" className="flex min-h-[100svh] snap-start flex-col items-center justify-center bg-dark-blue">
-        <div className="bg-white w-full min-h-66">
+        <div className="bg-white w-full min-h-66 overflow-hidden">
           <img src={logoImg} alt="LookOut!" className="h-16 w-16 rounded-2xl object-cover shadow-green-card-north-east mx-auto mt-2" />
-          <img src={bannerImg} alt="LookOut! Banner" className="h-50 w-full mb-[-2px]" />
+          <img src={bannerImg} alt="LookOut! Banner" className="h-50 w-full object-contain mb-[-2px]" />
         </div>
         <div className="auth-card-enter flex w-full max-w-md flex-col items-center gap-4 px-4 py-6 mt-[-40px]">
           <div className="w-full rounded-3xl border border-slate-200 bg-white p-4 shadow-green-card sm:p-6">
@@ -191,11 +191,13 @@ export default function AuthScreen() {
         </div>
       </section>
 
-      <section id="auth-about" aria-labelledby="about-heading" className="flex min-h-[100svh] snap-start items-center justify-center px-4 py-8">
-        <article className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.10)]">
-          <img src={bannerImg} alt="Look Out! real-time PUV tracking" className="block aspect-[4/3] w-full object-cover" />
+      <section id="auth-about" aria-labelledby="about-heading" className="auth-about-background flex min-h-[100svh] snap-start items-center justify-center px-4 py-8">
+        <article className="lo-frosted-panel w-full max-w-md overflow-hidden rounded-3xl">
+          <img src={bannerImg} alt="Look Out! real-time PUV tracking" className="block aspect-[5/3] w-full bg-white object-contain" />
           <div className="p-5">
             <h2 id="about-heading" className="text-xl font-black tracking-tight text-slate-900">About Look Out!</h2>
+            <p className="mt-2 text-sm font-bold text-slate-900">A Real-Time PUV Tracking System,</p>
+            <p className="text-sm leading-relaxed text-slate-500">always know when, when and what to ride</p>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">Real-time PUV tracking for Iloilo City.</p>
           </div>
         </article>
